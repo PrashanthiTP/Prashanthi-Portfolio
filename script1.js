@@ -1,0 +1,558 @@
+
+document.addEventListener("DOMContentLoaded", () => {
+
+const menuToggle = document.getElementById("menuToggle");
+const navMenu = document.getElementById("navMenu");
+
+if (menuToggle && navMenu) {
+    const menuIcon = menuToggle.querySelector("i");
+
+    function closeMenu() {
+        navMenu.classList.remove("open");
+
+        menuToggle.setAttribute("aria-expanded", "false");
+        menuToggle.setAttribute(
+            "aria-label",
+            "Open navigation menu"
+        );
+
+        if (menuIcon) {
+            menuIcon.className = "ri-menu-3-line";
+        }
+    }
+
+    function toggleMenu() {
+        const isOpen = navMenu.classList.toggle("open");
+
+        menuToggle.setAttribute(
+            "aria-expanded",
+            String(isOpen)
+        );
+
+        menuToggle.setAttribute(
+            "aria-label",
+            isOpen
+                ? "Close navigation menu"
+                : "Open navigation menu"
+        );
+
+        if (menuIcon) {
+            menuIcon.className = isOpen
+                ? "ri-close-line"
+                : "ri-menu-3-line";
+        }
+    }
+
+    menuToggle.addEventListener("click", function (event) {
+        event.stopPropagation();
+        toggleMenu();
+    });
+
+    // Close menu after selecting a navigation link
+    navMenu.querySelectorAll(".nav-link").forEach(link => {
+        link.addEventListener("click", closeMenu);
+    });
+
+    // Close menu when clicking outside
+    document.addEventListener("click", function (event) {
+        if (
+            navMenu.classList.contains("open") &&
+            !navMenu.contains(event.target) &&
+            !menuToggle.contains(event.target)
+        ) {
+            closeMenu();
+        }
+    });
+
+    // Close menu with Escape
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") {
+            closeMenu();
+        }
+    });
+
+    // Close dropdown when switching back to desktop
+    window.addEventListener("resize", function () {
+        if (window.innerWidth > 1000) {
+            closeMenu();
+        }
+    });
+}
+
+
+/* ==========================================
+   ACTIVE NAVIGATION ON SCROLL
+========================================== */
+
+const navLinks = document.querySelectorAll(".nav-link");
+
+const sectionLinks = Array.from(navLinks)
+    .map(link => {
+        const href = link.getAttribute("href");
+
+        if (!href || !href.startsWith("#")) {
+            return null;
+        }
+
+        const section = document.getElementById(
+            href.substring(1)
+        );
+
+        return section
+            ? { link, section }
+            : null;
+    })
+    .filter(Boolean);
+
+
+function setActiveLink(activeLink) {
+    navLinks.forEach(link => {
+        const isActive = link === activeLink;
+
+        link.classList.toggle("active", isActive);
+
+        if (isActive) {
+            link.setAttribute("aria-current", "location");
+        } else {
+            link.removeAttribute("aria-current");
+        }
+    });
+}
+
+
+function updateActiveSection() {
+    if (!sectionLinks.length) return;
+
+    const navbar = document.querySelector(".navbar");
+
+    const navbarHeight = navbar
+        ? navbar.getBoundingClientRect().height
+        : 80;
+
+    const scrollPosition =
+        window.scrollY + navbarHeight + 100;
+
+    let currentSection = sectionLinks[0];
+
+    sectionLinks.forEach(item => {
+        if (item.section.offsetTop <= scrollPosition) {
+            currentSection = item;
+        }
+    });
+
+    // Activate the last section at the bottom of the page
+    if (
+        window.innerHeight + window.scrollY >=
+        document.documentElement.scrollHeight - 5
+    ) {
+        currentSection =
+            sectionLinks[sectionLinks.length - 1];
+    }
+
+    setActiveLink(currentSection.link);
+}
+
+
+// Update the active link when clicked
+navLinks.forEach(link => {
+    link.addEventListener("click", function () {
+        setActiveLink(link);
+    });
+});
+
+
+// Update while scrolling
+window.addEventListener(
+    "scroll",
+    updateActiveSection,
+    { passive: true }
+);
+
+window.addEventListener("load", updateActiveSection);
+
+updateActiveSection();
+
+
+/* ==========================================
+   HERO TYPING ANIMATION
+========================================== */
+
+const typingText = document.querySelector(".typing-text");
+
+if (typingText) {
+    const words = [
+        "UI/UX Designer",
+        "Graphic Designer",
+        "Website Designer",
+        "Visual Designer"
+    ];
+
+    let wordIndex = 0;
+    let charIndex = 0;
+    let isDeleting = false;
+
+    const typingSpeed = 100;
+    const deletingSpeed = 60;
+    const pauseAfterTyping = 1800;
+    const pauseAfterDeleting = 500;
+
+
+    function typeEffect() {
+        const currentWord = words[wordIndex];
+
+        if (!isDeleting) {
+
+            // Type the word
+            typingText.textContent =
+                currentWord.substring(0, charIndex + 1);
+
+            charIndex++;
+
+            if (charIndex >= currentWord.length) {
+                isDeleting = true;
+
+                setTimeout(
+                    typeEffect,
+                    pauseAfterTyping
+                );
+
+                return;
+            }
+
+            setTimeout(typeEffect, typingSpeed);
+
+        } else {
+
+            // Delete the word
+            typingText.textContent =
+                currentWord.substring(0, charIndex - 1);
+
+            charIndex--;
+
+            if (charIndex <= 0) {
+                isDeleting = false;
+
+                wordIndex =
+                    (wordIndex + 1) % words.length;
+
+                setTimeout(
+                    typeEffect,
+                    pauseAfterDeleting
+                );
+
+                return;
+            }
+
+            setTimeout(typeEffect, deletingSpeed);
+        }
+    }
+
+    // Start typing after the page loads
+    setTimeout(typeEffect, 900);
+}
+
+/* =========================================================
+   ABOUT ME - SCROLL ANIMATION
+========================================================= */
+
+
+document.addEventListener("DOMContentLoaded", function () {
+    const aboutSection = document.querySelector(".about-section");
+
+    if (!aboutSection) return;
+
+    const aboutElements = aboutSection.querySelectorAll(
+        ".about-left, .about-right"
+    );
+
+    const prefersReducedMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    // Show the content immediately if animations are disabled.
+    if (
+        prefersReducedMotion ||
+        !("IntersectionObserver" in window)
+    ) {
+        aboutElements.forEach(function (element) {
+            element.classList.add("about-visible");
+        });
+        return;
+    }
+
+    // Add the animation-ready class.
+    aboutSection.classList.add("about-animation-ready");
+
+    const observer = new IntersectionObserver(
+        function (entries, observerInstance) {
+            entries.forEach(function (entry) {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add("about-visible");
+                    observerInstance.unobserve(entry.target);
+                }
+            });
+        },
+        {
+            threshold: 0.12
+        }
+    );
+
+    aboutElements.forEach(function (element) {
+        observer.observe(element);
+    });
+});
+
+
+const filterButtons = document.querySelectorAll(".filter-btn");
+const projectCards = document.querySelectorAll(".project-card");
+
+function filterProjects(selectedFilter) {
+
+    // Update active button
+    filterButtons.forEach((button) => {
+        const isActive = button.dataset.filter === selectedFilter;
+
+        button.classList.toggle("active", isActive);
+        button.setAttribute("aria-pressed", String(isActive));
+    });
+
+    // Show only matching projects
+    projectCards.forEach((card) => {
+
+        const categories = (card.dataset.category || "").split(" ");
+
+        const shouldShow = categories.includes(selectedFilter);
+
+        card.hidden = !shouldShow;
+
+        if (shouldShow) {
+            card.style.animation = "none";
+            void card.offsetWidth;
+            card.style.animation = "";
+        }
+    });
+}
+
+// Button click event
+filterButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+        filterProjects(button.dataset.filter);
+    });
+});
+
+// Default selected filter: Web
+filterProjects("web");
+
+
+
+/* ==============================
+   SKILLS ANIMATION
+============================== */
+
+(function () {
+    function initSkillsAnimation() {
+        const skillsSection = document.querySelector("#skills");
+
+        if (!skillsSection || skillsSection.dataset.animationReady) {
+            return;
+        }
+
+        skillsSection.dataset.animationReady = "true";
+
+        const skillFills = skillsSection.querySelectorAll(".skill-fill");
+
+        // Read and store target percentages
+        skillFills.forEach(function (fill) {
+            const level = parseFloat(fill.dataset.level) || 0;
+            const percentage = Math.min(100, Math.max(0, level));
+
+            fill.dataset.target = percentage + "%";
+            fill.style.width = "0%";
+        });
+
+        let animationRun = 0;
+
+        function playAnimation() {
+            const currentRun = ++animationRun;
+
+            // Cancel previous staggered animations and reset bars
+            skillFills.forEach(function (fill) {
+                fill.classList.add("is-resetting");
+                fill.style.width = "0%";
+            });
+
+            // Force the browser to apply the reset
+            void skillsSection.offsetWidth;
+
+            requestAnimationFrame(function () {
+                requestAnimationFrame(function () {
+                    // Ignore outdated animation callbacks
+                    if (currentRun !== animationRun) return;
+
+                    skillFills.forEach(function (fill, index) {
+                        setTimeout(function () {
+                            if (currentRun !== animationRun) return;
+
+                            fill.classList.remove("is-resetting");
+                            fill.style.width = fill.dataset.target;
+                        }, index * 80);
+                    });
+                });
+            });
+        }
+
+        // Replay when the pointer enters the Skills section
+        skillsSection.addEventListener("mouseenter", playAnimation);
+
+        // Replay when clicking a Skills navigation link
+        document.querySelectorAll(
+            'a[href="#skills"], a[href$="#skills"]'
+        ).forEach(function (link) {
+            link.addEventListener("click", playAnimation);
+        });
+
+        // Initial animation when the section enters the viewport
+        if ("IntersectionObserver" in window) {
+            const observer = new IntersectionObserver(
+                function (entries) {
+                    entries.forEach(function (entry) {
+                        if (entry.isIntersecting) {
+                            playAnimation();
+                            observer.disconnect();
+                        }
+                    });
+                },
+                { threshold: 0.1 }
+            );
+
+            observer.observe(skillsSection);
+        } else {
+            playAnimation();
+        }
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener(
+            "DOMContentLoaded",
+            initSkillsAnimation
+        );
+    } else {
+        initSkillsAnimation();
+    }
+})();
+
+
+/* ==========================================
+   EXPERIENCE SECTION — TOGGLE FUNCTIONALITY
+========================================== */
+
+function initExperienceSection() {
+    const buttons = document.querySelectorAll(".experience-toggle");
+
+    buttons.forEach((button) => {
+        // Prevent duplicate event listeners
+        if (button.dataset.toggleInitialized === "true") {
+            return;
+        }
+
+        button.dataset.toggleInitialized = "true";
+
+        button.addEventListener("click", function () {
+            const detailsId = this.getAttribute("aria-controls");
+            const details = document.getElementById(detailsId);
+
+            if (!details) {
+                console.error("Cannot find experience details:", detailsId);
+                return;
+            }
+
+            const isOpen = details.classList.contains("is-open");
+            const shouldOpen = !isOpen;
+
+            // Toggle responsibilities
+            details.classList.toggle("is-open", shouldOpen);
+
+            // Update accessibility state
+            this.setAttribute("aria-expanded", String(shouldOpen));
+
+            // Update button text
+            const text = this.querySelector("span");
+
+            if (text) {
+                text.textContent = shouldOpen
+                    ? "Hide Responsibilities"
+                    : "View Responsibilities";
+            }
+
+            // Update arrow direction
+            const arrow = this.querySelector("svg");
+
+            if (arrow) {
+                arrow.style.transform = shouldOpen
+                    ? "rotate(180deg)"
+                    : "rotate(0deg)";
+            }
+        });
+    });
+}
+
+// Initialize after HTML is available
+if (document.readyState === "loading") {
+    document.addEventListener(
+        "DOMContentLoaded",
+        initExperienceSection,
+        { once: true }
+    );
+} else {
+    initExperienceSection();
+}
+
+// Initialize Lucide icons if available
+if (window.lucide) {
+    window.lucide.createIcons();
+}
+
+
+document.addEventListener("DOMContentLoaded", () => {
+    const visual = document.querySelector(".connect-visual");
+    const card = document.querySelector(".design-card");
+
+    if (!visual || !card) return;
+
+    const reduceMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+    );
+
+    const supportsHover = window.matchMedia(
+        "(hover: hover) and (pointer: fine)"
+    );
+
+    // Disable the 3D effect on touch devices or when reduced motion is preferred.
+    if (reduceMotion.matches || !supportsHover.matches) return;
+
+    visual.addEventListener("pointermove", (event) => {
+        const rect = visual.getBoundingClientRect();
+
+        if (!rect.width || !rect.height) return;
+
+        const x = (event.clientX - rect.left) / rect.width;
+        const y = (event.clientY - rect.top) / rect.height;
+
+        const rotateY = (x - 0.5) * 8;
+        const rotateX = (0.5 - y) * 8;
+
+        card.style.transform = `
+            perspective(1000px)
+            rotateX(${rotateX}deg)
+            rotateY(${rotateY}deg)
+            rotateZ(-2deg)
+        `;
+    });
+
+    visual.addEventListener("pointerleave", () => {
+        card.style.transform = "";
+    });
+});
+
+});
+
